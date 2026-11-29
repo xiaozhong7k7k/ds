@@ -152,7 +152,7 @@ Node *remove_dups_sorted(Node *head)
 {
     Node *cur = head;
     while(cur != NULL && cur->next != NULL){
-        while(cur->next != NULL && cur->val == cur->next->val){
+        while(cur->val == cur->next->val){
             Node *next = cur->next;
             cur->next = next->next;
             free(next);//这里不写cur->next，因为上面已经改过赋值了，这么写会导致重复节点丢失，释放非重复节点
