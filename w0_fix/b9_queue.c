@@ -71,16 +71,29 @@ typedef struct {
  */
 CirQueue *cq_create(int cap)
 {
-    /* TODO */
-    (void)cap;
-    return NULL;
+    if(cap < 2){ return NULL; }
+
+    CirQueue *q = (CirQueue*)malloc(sizeof(CirQueue));
+    if(q == NULL){ return NULL; }
+
+    q->data = (int*)malloc(sizeof(int)*cap);
+    if(q->data == NULL){
+        free(q);
+        return NULL;
+    }
+
+    q->cap = cap;
+    q->front = q->rear = 0;
+
+    return q;
 }
 
 /* ---------- 2. 销毁 ---------- */
 void cq_destroy(CirQueue *q)
 {
-    /* TODO */
-    (void)q;
+    if(q == NULL){ return ; }
+    free(q->data);
+    free(q);
 }
 
 /* ---------- 3. 入队 ----------
@@ -88,9 +101,13 @@ void cq_destroy(CirQueue *q)
  */
 int cq_enqueue(CirQueue *q, int v)
 {
-    /* TODO */
-    (void)q; (void)v;
-    return -1;
+    if(q == NULL){ return 0; }
+    if( (q->rear+1)%q->cap == q->front){ return 0; }
+
+    q->data[q->rear] = v;
+    q->rear = (q->rear+1) % q->cap;
+
+    return 1;
 }
 
 /* ---------- 4. 出队 ----------
@@ -98,17 +115,24 @@ int cq_enqueue(CirQueue *q, int v)
  */
 int cq_dequeue(CirQueue *q, int *out)
 {
-    /* TODO */
-    (void)q; (void)out;
-    return -1;
+    if(q == NULL){ return 0; }
+    if(q->rear == q->front){ return 0; }
+    if(out == NULL){ return 0; }
+
+    *out = q->data[q->front];
+    q->front = (q->front+1) % q->cap;
+
+    return 1;
 }
 
 /* ---------- 5. 取队头（不出队） ---------- */
 int cq_front(CirQueue *q, int *out)
 {
-    /* TODO */
-    (void)q; (void)out;
-    return -1;
+    if(q == NULL || out == NULL || q->front == q->rear){ return 0; }
+
+    *out = q->data[q->front];
+
+    return 1;
 }
 
 /* ---------- 6. 元素个数 ----------
@@ -116,9 +140,11 @@ int cq_front(CirQueue *q, int *out)
  */
 int cq_count(CirQueue *q)
 {
-    /* TODO */
-    (void)q;
-    return -1;
+    if(q == NULL){ return -1; }
+
+    int count = (q->rear - q->front + q->cap) % q->cap;
+
+    return count;
 }
 
 /* ==================== 二、链队列 ==================== */
@@ -139,8 +165,16 @@ typedef struct {
  */
 LinkQueue *lq_create(void)
 {
-    /* TODO */
-    return NULL;
+    LinkQueue *q = (LinkQueue*)malloc(sizeof(LinkQueue));
+    if(q == NULL){ return NULL; }
+    
+    QNode *head = (QNode*)malloc(sizeof(QNode));
+    if(head == NULL){ free(q);  return NULL; }
+
+    head->next = NULL;
+    q->front = q->rear = head;
+
+    return q;
 }
 
 /* ---------- 8. 销毁 ----------
@@ -148,8 +182,13 @@ LinkQueue *lq_create(void)
  */
 void lq_destroy(LinkQueue *q)
 {
-    /* TODO */
-    (void)q;
+    if(q == NULL){ return ; }
+    while(q->front != NULL){
+        QNode *next = q->front->next;
+        free(q->front);
+        q->front = next;
+    }
+    free(q);
 }
 
 /* ---------- 9. 入队 ----------
@@ -157,9 +196,17 @@ void lq_destroy(LinkQueue *q)
  */
 int lq_enqueue(LinkQueue *q, int v)
 {
-    /* TODO */
-    (void)q; (void)v;
-    return -1;
+    if(q == NULL){ return 0; }
+
+    QNode *p = (QNode*)malloc(sizeof(QNode));
+    if(p == NULL){ return 0; }
+    p->val = v;
+
+    p->next = q->rear->next;
+    q->rear->next = p;
+    q->rear = p;
+
+    return 1;
 }
 
 /* ---------- 10. 出队 ----------
@@ -168,17 +215,27 @@ int lq_enqueue(LinkQueue *q, int v)
  */
 int lq_dequeue(LinkQueue *q, int *out)
 {
-    /* TODO */
-    (void)q; (void)out;
-    return -1;
+    if(q == NULL || q->front == q->rear || out == NULL){ return 0; }
+
+    *out = q->front->next->val;
+    QNode *next = q->front->next;
+    q->front->next = next->next;
+    free(next);
+
+    if(q->front->next == NULL){
+        q->rear = q->front;
+    }
+    return 1;
 }
 
 /* ---------- 11. 取队头（不出队） ---------- */
 int lq_front(LinkQueue *q, int *out)
 {
-    /* TODO */
-    (void)q; (void)out;
-    return -1;
+    if(q == NULL || out == NULL){ return 0; }
+    if(q->front == q->rear){ return 0; }
+    *out = q->front->next->val;
+
+    return 1;
 }
 
 /* ==================== 测试（不要改） ==================== */
