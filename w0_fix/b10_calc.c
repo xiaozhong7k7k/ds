@@ -97,32 +97,34 @@ void cs_destroy(CharStack *s)
     free(s);
 }
 
-int cs_push(CharStack *s, char c)
+int cs_push(CharStack *s, char c)//入栈
 {
     if (s == NULL || s->top >= s->cap) return 0;
     s->data[s->top++] = c;
     return 1;
 }
 
-int cs_pop(CharStack *s, char *out)
+int cs_pop(CharStack *s, char *out)//出栈
 {
     if (s == NULL || out == NULL || s->top == 0) return 0;
     *out = s->data[--s->top];
     return 1;
 }
 
-int cs_peek(CharStack *s, char *out)
+int cs_peek(CharStack *s, char *out)//取栈顶
 {
     if (s == NULL || out == NULL || s->top == 0) return 0;
     *out = s->data[s->top - 1];
     return 1;
 }
 
-int cs_empty(CharStack *s)
+int cs_empty(CharStack *s)//判栈空
 {
     if (s == NULL) return -1;
     return s->top == 0;
 }
+
+//-----------------------------运算符栈和操作数栈的分界线---------------------------
 
 IntStack *is_create(int cap)
 {
@@ -162,20 +164,36 @@ int is_pop(IntStack *s, int *out)
 /* ---------- 1. 优先级 ----------
  * '+' '-' → 1；'*' '/' → 2；其它（含括号）→ 0
  */
-int prec(char op)
+int prec(char op)//后缀求值的时候用
 {
-    (void)op;
-    return 0;   /* TODO */
+    if(op == '+' || op == '-'){ return 1; }
+    if(op == '*' || op == '/'){ return 2; }
+
+    return 0;
 }
 
 /* ---------- 2. 算一次 a op b ----------
  * 结果写 *out 并返回 1；b 为 0 的除法、不认识的运算符、out 为 NULL 都返回 0，
  * 且失败时不许动 *out
  */
-int apply_op(int a, int b, char op, int *out)
+int apply_op(int a, int b, char op, int *out)//也是后缀求值的时候用
 {
-    (void)a; (void)b; (void)op; (void)out;
-    return 0;   /* TODO */
+    //if(b == 0 || out == NULL ){ return 0; }  错误写法：只有除法要这么用
+    if( out == NULL){ return 0; }
+    switch(op) {
+        case'+' :*out = a + b; return 1;
+
+        case'-' :*out = a - b; return 1;
+
+        case'*' :*out = a * b; return 1;
+
+        case'/' :if(b == 0){ return 0; }
+        else{ *out = a / b; }
+        return 1;
+
+        default: return 0;
+    }
+    return 0;
 }
 
 /* ---------- 3. 中缀 → 后缀 ----------
@@ -184,10 +202,82 @@ int apply_op(int a, int b, char op, int *out)
  * 返回 1 成功 / 0 失败。失败包括：参数为 NULL、out_cap 太小、
  * 表达式非法（空串、括号不配、两个数字挨着、出现不认识的字符、末尾是运算符）
  */
+
 int infix_to_postfix(const char *infix, char *out, int out_cap)
 {
-    (void)infix; (void)out; (void)out_cap;
-    return 0;   /* TODO */
+    if(infix == NULL || out == NULL || infix[0] == '\0'){ return 0; }
+    CharStack *S = cs_create(256);//这里不用out_cap作为栈的大小：可能不够
+    if(S == NULL){ return 0; }
+
+    int expect_num = 1;
+    int i = 0;//读入  如果有两个数组要遍历，尽量用两个不同的下表，否则会出错
+    int n = 0;//写出
+
+    while(infix[i] != '\0'){
+        char c = infix[i]; //单纯为了写的方便点，但是后面的逻辑可能会出问题，求稳还是直接写infix[i]好
+        if(infix[i] == ' '){ i++; continue; }//开头空格跳过
+
+        if(infix[i] <= '9' && c >= '0'){  //写入数字
+            if(expect_num == 0){ cs_destroy(S); return 0; }//防止前面是 数字 和  ）
+            while(infix[i] <= '9' && infix[i] >= '0'){
+                if(n + 2> out_cap){ cs_destroy(S); return 0; }//防止越界写入
+                out[n++] = infix[i++];
+            }
+            expect_num = 0; //改一下状态
+            out[n++] = ' ';
+        }else if(c == '('){ //前面合法的只能是运算符
+            if(expect_num == 0){ cs_destroy(S); return 0; }//防止前面是数字 和 ）
+            if(!cs_push(S,c)){ cs_destroy(S); return 0; } // 进行压栈操作
+            expect_num = 1; //改状态机
+            i++; //读完向后移一位
+        }else if(c == ')'){ //前面合法的只能是数字
+            if( expect_num == 1){ cs_destroy(S); return 0; } //防止前面是运算符和（
+                while(1){
+                    char top;
+                    if(!cs_pop(S,&top)){ cs_destroy(S); return 0; } //取栈顶操作
+                    if(n+2 > out_cap){ cs_destroy(S); return 0; } //防止越界写入
+                    if(top == '('){ break; } //读到（ 就停
+                    out[n++] = top;
+                    out[n++] = ' '; //对装后缀的数组进行操作
+                }
+                i++; //读完后移一位
+                expect_num = 0; //改一下状态机
+        }else if(c == '+' || c == '-' || c == '*' || c == '/'){ //前面只能是数字和 ）
+            if (expect_num == 1) { cs_destroy(S); return 0; } //防止前面是（
+            while(1){     //循环写入out数组，先在里面根据优先级对out进行写入，出去之后再进行压栈操作
+                char top;
+                if (!cs_peek(S, &top)) break; //依旧取栈顶，判空
+                if (top == '(') break; //遇到（ ，直接停止写入操作，快进到压栈，直到遇到）前，
+                                //不论哪个运算符都是直接压栈，这里如果是（后秒接），那么前面的判异机制直接return
+                if (prec(top) < prec(c)) break; //优先级比栈顶高，直接压栈
+                cs_pop(S, &top); //优先级比栈顶低，取栈顶到优先级比现在的运算符低，否则直接全取出来
+                if (n + 2 > out_cap) { cs_destroy(S); return 0; } //防止越界写入
+                out[n++] = top;
+                out[n++] = ' ';
+            }
+            if (!cs_push(S, c)) { cs_destroy(S); return 0; } //防栈满
+            expect_num = 1; //改状态机
+            i++; //读完后移一位
+        } else {
+            cs_destroy(S);//非法字符，毁栈return 0
+            return 0;                             /* ← 非法字符 */
+        }
+    }
+
+    if(expect_num == 1){ cs_destroy(S); return 0; } //防止栈里面剩一个运算符或者（
+
+    while(!cs_empty(S)){ //把栈清空,还是需要前面那个if，否则会把运算符加到最后
+        char top;
+        cs_pop(S,&top);
+        if(top == '('){ cs_destroy(S); return 0; }
+        if(n + 2> out_cap){ cs_destroy(S); return 0; }
+        out[n++] = top;
+        out[n++] = ' ';
+    }
+
+    out[n] = '\0'; //一定要记得手动结束
+    cs_destroy(S);
+    return 1;
 }
 
 /* ---------- 4. 后缀 → 数值 ----------
@@ -197,8 +287,36 @@ int infix_to_postfix(const char *infix, char *out, int out_cap)
  */
 int eval_postfix(const char *postfix, int *result)
 {
-    (void)postfix; (void)result;
-    return 0;   /* TODO */
+    if(postfix == NULL || result == NULL){ return 0; }
+    IntStack *I = is_create(200);
+    if(I == NULL){ return 0; }
+
+    int i = 0,sign = 0;
+    while(postfix[i] != '\0'){
+        if(postfix[i] == ' '){ i++; continue; } //空格跳过，后移一位
+            if (postfix[i] <= '9' && postfix[i] >= '0') {
+            int num = 0;
+            while (postfix[i] <= '9' && postfix[i] >= '0') {
+                num = num * 10 + (postfix[i] - '0');    //把一个个字符换成原来表达的数字
+                i++; //读完后移一位
+            }
+            if (!is_push(I, num)) { is_destroy(I); return 0; } //压栈，防栈满了
+            sign = 1;      //改标志，确定不是空串                              /* ← 补 */
+        }else{
+            int a,b,v;
+            if(!is_pop(I,&b)){ is_destroy(I); return 0; }//防止少右操作数
+            if(!is_pop(I,&a)){ is_destroy(I); return 0; }//防止少左操作数
+            if(!apply_op(a,b,postfix[i++],&v)){ is_destroy(I); return 0; }//防止运算时的异常操作
+            is_push(I,v); //把计算完的结果压回栈里面
+            sign = 1; //改状态，防空串
+        }
+    }
+    if(sign == 0){ is_destroy(I); return 0; } //空串异常
+    if(I->top != 1){ is_destroy(I); return 0;} //栈里面存的不是最终结果的一个数，可能多，可能少
+    is_pop(I,result); //把结果给result带回去
+    is_destroy(I);
+
+    return 1; //正常结束
 }
 
 /* ---------- 5. 一步到位（已给好，不用写） ---------- */
@@ -290,6 +408,8 @@ static void test_apply(void)
     CHECK(apply_op(7, 2, '/', &v) == 1 && v == 3, "7 / 2 = 3（整除，向零取整）");
     v = -1;
     CHECK(apply_op(0, 5, '-', &v) == 1 && v == -5, "0 - 5 = -5（结果是负数也要对）");
+    v = -1;
+    CHECK(apply_op(7, 0, '+', &v) == 1 && v == 7, "7 + 0 = 7（b 为 0 只有除法才失败，加减乘都正常）");
 
     v = -999;
     CHECK(apply_op(7, 0, '/', &v) == 0, "7 / 0：除数为 0，返回 0");
