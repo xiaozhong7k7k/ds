@@ -63,14 +63,14 @@ typedef struct LNode {
     int key;
     int val;
     struct LNode *prev;
-    struct LNode *next;
-    struct LNode *hnext;
+    struct LNode *next;//属于B图的，只存储使用情况的
+    struct LNode *hnext;//属于A图的，只存储位置的值
 } LNode;
 
 typedef struct {
     LNode *head;                 /* 哨兵：head->next 是最近使用 */
     LNode *tail;                 /* 哨兵：tail->prev 是最久没用 */
-    LNode *bucket[NBUCKET];
+    LNode *bucket[NBUCKET];//哈希建表
     int    size;
     int    cap;
 } LRU;
@@ -92,8 +92,29 @@ int lru_hash(int key)
  */
 LRU *lru_create(int cap)
 {
-    (void)cap;
-    return NULL;   /* TODO */
+    if(cap < 1){ return NULL; }
+
+    LRU *H = (LRU*)malloc(sizeof(LRU));
+    if(H == NULL){ return NULL; }
+    H->size = 0;
+    H->cap = cap;
+    H->head = malloc(sizeof(LNode));
+    if (H->head == NULL) { free(H); return NULL; }
+
+    H->tail = malloc(sizeof(LNode));
+    if (H->tail == NULL) { free(H->head); free(H); return NULL; }   
+
+    H->head->prev = NULL;      
+    H->tail->next = NULL;
+
+    H->head->next = H->tail;   
+    H->tail->prev = H->head;
+
+    for(int i = 0; i<cap ; i++){
+        H->bucket[i] = NULL;
+    }
+
+    return H;
 }
 
 /* ---------- 2. 查找（只查不改） ----------
