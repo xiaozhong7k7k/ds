@@ -64,7 +64,8 @@ typedef struct LNode {
     int val;
     struct LNode *prev;
     struct LNode *next;//属于B图的，只存储使用情况的
-    struct LNode *hnext;//属于A图的，只存储位置的值
+    struct LNode *hnext;//属于A图的，只存储位置的值，不用key直接查找，想要下表直接落在[0.长度-1]上，就要开对应的内存
+    //但是很容易浪费空间，当然可以对最大的质数取余，但是容易发生冲突
 } LNode;
 
 typedef struct {
@@ -110,7 +111,9 @@ LRU *lru_create(int cap)
     H->head->next = H->tail;   
     H->tail->prev = H->head;
 
-    for(int i = 0; i<cap ; i++){
+    for(int i = 0; i<NBUCKET ; i++){
+        // if(i == (NBUCKET-1)){ H->bucket[i]->hnext = NULL; }
+        // H->bucket[i]->hnext = H->bucket[i+1];
         H->bucket[i] = NULL;
     }
 
@@ -123,8 +126,18 @@ LRU *lru_create(int cap)
  */
 LNode *lru_find(LRU *L, int key)
 {
-    (void)L; (void)key;
-    return NULL;   /* TODO */
+    if(L == NULL){ return NULL; }
+    int index = lru_hash(key);
+    LNode *p = L->bucket[index];
+
+    while(p != NULL){
+        if(p->key == key){
+            return p;
+        }
+        p = p->hnext;
+    }
+
+    return NULL;
 }
 
 /* ---------- 3. 挪到表头 ----------
@@ -134,8 +147,16 @@ LNode *lru_find(LRU *L, int key)
  */
 void lru_move_front(LRU *L, LNode *p)
 {
-    (void)L; (void)p;
-    return;        /* TODO */
+    if(L == NULL || p == NULL){ return ; }
+    if(p == L->head->next){ return ;}
+    
+    p->prev->next = p->next;
+    p->next->prev = p->prev;
+
+    p->prev = L->head;
+    p->next = L->head->next;
+    L->head->next->prev = p;
+    L->head->next = p;
 }
 
 /* ---------- 4. 读 ----------
@@ -144,8 +165,14 @@ void lru_move_front(LRU *L, LNode *p)
  */
 int lru_get(LRU *L, int key, int *out)
 {
-    (void)L; (void)key; (void)out;
-    return 0;      /* TODO */
+    if(L == NULL || out == NULL){ return 0; }
+
+    LNode *find = lru_find(L,key);
+    if(find == NULL){ return 0; }
+    *out = find->val;
+
+    lru_move_front(L,find);
+    return 1;
 }
 
 /* ---------- 5. 写 ----------
@@ -156,8 +183,52 @@ int lru_get(LRU *L, int key, int *out)
  */
 int lru_put(LRU *L, int key, int val)
 {
-    (void)L; (void)key; (void)val;
-    return 0;      /* TODO */
+    if(L == NULL){ return 0; }
+
+    LNode *p = lru_find(L,key);
+    if(p != NULL){
+        p->val = val;
+        lru_move_front(L,p);
+        //L->size++;
+        return 1;
+    }
+
+    LNode *new_one = (LNode*)malloc(sizeof(LNode));
+    if(new_one == NULL){ return 0; }
+    new_one->key = key;
+    new_one->val = val;
+
+    new_one->next = L->head->next;
+    new_one->prev = L->head;
+    L->head->next->prev = new_one;
+    L->head->next = new_one;
+
+    if(L->size == L->cap){
+        LNode *temp = L->tail->prev;
+        L->tail->prev = temp->prev;
+        temp->prev->next = L->tail;
+
+        //LNode *next = L->bucket[lru_hash(temp->key)];
+        // while(next != NULL){
+        //     if(next->hnext->key == key){ break; }
+        //     next = next->hnext;
+        // }
+        int h = lru_hash(temp->key);
+        LNode *prev = NULL, *cur = L->bucket[h];
+        while(cur != NULL && cur != temp){ prev = cur; cur = cur->hnext; }
+        if(prev == NULL){ L->bucket[h] = temp->hnext; }   /* temp 是桶头 */
+        else            { prev->hnext  = temp->hnext; }
+        //next->hnext = next->hnext->hnext;
+
+        free(temp);
+        L->size--;
+    }
+
+    new_one->hnext = L->bucket[lru_hash(key)];
+    L->bucket[lru_hash(key)] = new_one;
+    L->size++;
+    
+    return 1;
 }
 
 /* ---------- 6. 销毁 ----------
@@ -166,8 +237,17 @@ int lru_put(LRU *L, int key, int val)
  */
 void lru_destroy(LRU *L)
 {
-    (void)L;
-    return;        /* TODO */
+    if(L == NULL){ return ; }
+    LNode *cur = L->head->next;
+    while(cur != L->tail){
+        LNode *next = cur->next;
+        free(cur);
+        cur = next;
+    }
+    free(L->head);
+    free(L->tail);
+    free(L);
+    return ;
 }
 
 /* ---------- 7. 个数（已给好，不用写） ---------- */
