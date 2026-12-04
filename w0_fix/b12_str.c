@@ -65,7 +65,17 @@
  */
 void str_reverse(char *s)
 {
-    (void)s;   /* TODO */
+    if(s == NULL){ return ; }
+    if(s[0] == '\0'){ return ; }
+    //int len = strlen(s);
+    int len = 0;
+    while(s[len] != '\0'){ len++; }
+
+    for(int i = 0, j = len-1; i < (len/2) ; i++,j--){//判断条件不能是<=.否则长度为2时会重新换回来
+        char ch = s[j];
+        s[j] = s[i];
+        s[i] = ch;
+    }
 }
 
 /* ---------- 2. BF 匹配 ----------
@@ -75,8 +85,30 @@ void str_reverse(char *s)
  */
 int str_index_bf(const char *text, const char *pat)
 {
-    (void)text; (void)pat;   /* TODO */
-    return 0;
+    if( text == NULL || pat == NULL){ return -1; }
+    if(pat[0] == '\0'){ return 0; }
+    
+    int n = strlen(text);
+    int m = strlen(pat);
+
+    //以i为扫描指针，i回位+1还是+2由以什么为基决定
+    int i = 0,j = 0;
+    while(i < n && j < m){
+        if(text[i] == pat[j]){ ++i; ++j; }
+        else{ i = i-j+1; j = 0; }
+    }
+    //以i为窗口指针
+    //for (int i = 0; i + m <= n; i++) {
+    //  int j = 0;
+    //  while (j < m && text[i + j] == pat[j]) j++;
+    //  if (j == m) return i;
+    //  }
+    //return -1;
+
+
+    if(j == m){ return i-m; }//以0为基时，条件就是==
+    
+    return -1;
 }
 
 /* ---------- 3. 数出现次数（不重叠） ----------
@@ -85,18 +117,43 @@ int str_index_bf(const char *text, const char *pat)
  */
 int str_count(const char *text, const char *pat)
 {
-    (void)text; (void)pat;   /* TODO */
-    return 0;
+    if(text == NULL || pat == NULL){ return 0; }
+    if(pat[0] == '\0'){ return 0; }
+
+    int n = strlen(text);
+    int m = strlen(pat);
+
+    int i = 0,j = 0,count = 0;
+    while( i < n ){ //相较于str_index_bf少了个循环条件
+        if(text[i] == pat[j]){ ++i; ++j; }
+        else{ i = i-j+1; j = 0; }
+
+        if(j == m){ j = 0; ++count;}
+    }
+
+    return count;
 }
 
 /* ---------- 4. 原地删除某个字符 ----------
  * "banana" 删 'a' → "bnn"，返回 3
  * 两个下标：r 读、w 写。留下来的才搬到 w 位置。
  */
-int str_remove_char(char *s, char c)
+int str_remove_char(char *s, char c)//新字符串\0后的数据不用管，strcat也是从\0开始写，只要用户不用老长度去进行操作
 {
-    (void)s; (void)c;   /* TODO */
-    return 0;
+    if(s == NULL){ return -1; }
+    //int count = 0;
+    int r = 0,w = 0;
+    
+    while(s[r] != '\0'){
+        if(s[r] != c){
+            s[w] = s[r];
+            w++;
+        }
+        r++;
+    }
+    
+    s[w] = '\0';
+    return w;
 }
 
 /* ---------- 5. 求 next 数组（KMP 的思想，先不写匹配） ----------
@@ -106,7 +163,23 @@ int str_remove_char(char *s, char c)
  */
 void build_next(const char *pat, int *next)
 {
-    (void)pat; (void)next;   /* TODO */
+    if (pat == NULL || next == NULL) { return; }
+    int m = (int)strlen(pat);
+    if(m == 0){ return ; }
+
+    next[0] = -1;
+    int j = -1;
+    int i = 0;
+
+    while(i < m-1){
+        if( j == -1 || pat[j] == pat[i]){
+            ++i;
+            ++j;
+            next[i] = j;
+        }else{
+            j = next[j];
+        }
+    }
 }
 
 /* ==================== 测试（不要改） ==================== */
