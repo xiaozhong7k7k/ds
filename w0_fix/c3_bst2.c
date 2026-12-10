@@ -40,31 +40,59 @@ typedef struct TreeNode {
 
 /* ---------- 1. 验证 BST ---------- */
 /* 提示：自己加一个 static 辅助函数，把 (lo, hi) 开区间往下传 */
+static int valid(TreeNode *root,long lo,long hi)
+{
+    if(root == NULL){return 1;}
+    if(root->val >= hi || root->val <= lo) return 0;
+
+    return valid(root->left,lo,root->val)
+        && valid(root->right,root->val,hi);
+}
 int bst_is_valid(TreeNode *root)
 {
-    /* 占位：写完把这两行删掉 */
-    (void)root;
-
-    return 0;
+    return valid(root,LONG_MIN,LONG_MAX);
 }
 
 /* ---------- 2. 第 k 小 ---------- */
+static int kth(TreeNode *root,int *cnt,int k,int *out)
+{
+    if(root == NULL){return 0;}
+
+    if(kth(root->left,cnt,k,out)){return 1;}
+    if(++(*cnt) == k){*out = root->val; return 1;}
+    return (kth(root->right,cnt,k,out));
+}
 int bst_kth_smallest(TreeNode *root, int k, int *out)
 {
-    /* 思路：中序遍历，访问一个节点就把计数器减 1，减到 0 就是第 k 个。 */
-    (void)root; (void)k; (void)out;
+    if(root == NULL || k <= 0 || out == NULL){return 0;}
 
-    return 0;   /* 占位：写完把这一行删掉 */
+    int cnt = 0;
+    return kth(root,&cnt,k,out);
+    // if(out == NULL || root == NULL){return 0;}
+
+    // int sign = bst_kth_smallest(root->left,k,out);
+    // static int count = 1;
+    // if(count++ == k){
+    //     *out = root->val;
+    //     return 1;
+    // }
+    // sign = bst_kth_smallest(root->right,k,out);
+    // return sign;
 }
 
 /* ---------- 3. 最近公共祖先 ---------- */
 TreeNode *bst_lca(TreeNode *root, int a, int b)
 {
-    /* 思路：a、b 都小于当前节点就往左，都大于就往右，否则当前节点就是答案。
-       可以写成 while 循环，不用递归。 */
-    (void)root; (void)a; (void)b;
+    if(root == NULL){return NULL;}
 
-    return NULL;   /* 占位：写完把这一行删掉 */
+    if(a > b){
+        int t = a;
+        a = b;
+        b = t;
+    }
+    if(a <= root->val && b >= root->val){return root;}
+    if(a > root->val && b > root->val){return bst_lca(root->right,a,b);}
+    return bst_lca(root->left,a,b);
 }
 
 /* ==================== 测试（不要改） ==================== */
