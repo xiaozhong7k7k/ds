@@ -70,7 +70,7 @@ Graph *graph_create(int n)
 {
     if(n < 1){return NULL;}
 
-    Graph *g = malloc(sizeof(Graph));
+    Graph *g = malloc(sizeof(Graph));//给总管理申请内存
     if(g == NULL) {return NULL;}
     g->n = n;
 
@@ -79,7 +79,7 @@ Graph *graph_create(int n)
     //     g->adj[i]->next = NULL;      
     // }
 
-    g->adj = calloc(n,sizeof(Edge *));
+    g->adj = calloc(n,sizeof(Edge *));//给表头节点数组申请并初始化
     if(g->adj == NULL){
         free(g);
         return NULL;
@@ -105,7 +105,7 @@ int graph_add_edge(Graph *g, int u, int v)
     // p2->next = g->adj[v]->next;
     // g->adj[v]->next = p2;
 
-    Edge *p1 = malloc(sizeof(Edge));
+    Edge *p1 = malloc(sizeof(Edge));//给两头申请内存
     if(p1 == NULL){return 0;}
     p1->to = v;
 
@@ -119,7 +119,7 @@ int graph_add_edge(Graph *g, int u, int v)
     if(p2 == NULL){free(p1); return 0;}
     p2->to = u;
 
-    p1->next = g->adj[u];
+    p1->next = g->adj[u];//分别头插建表
     g->adj[u] = p1;
     p2->next = g->adj[v];
     g->adj[v] = p2;
@@ -128,14 +128,14 @@ int graph_add_edge(Graph *g, int u, int v)
 
 static void dfs_visited(const Graph *g,int u,int *count,int *out,int *visited)
 {
-    visited[u] = 1;
+    visited[u] = 1;//进行标记操作
     out[(*count)] = u;
-    (*count)++;
+    (*count)++;//操作完指向下一个位置
 
-    for(Edge *e = g->adj[u]; e != NULL; e = e->next){
-        int v = e->to;
+    for(Edge *e = g->adj[u]; e != NULL; e = e->next){//进入链表
+        int v = e->to;//连接点
         if(!visited[v]){
-            dfs_visited(g,v,count,out,visited);
+            dfs_visited(g,v,count,out,visited);//一条路走到黑，到底了就返回上一级函数，然后接着循环找另外出路
         }
     }
 }
@@ -146,7 +146,7 @@ int graph_dfs(const Graph *g, int start, int *out)
     int *visited = calloc(g->n,sizeof(int));
     if (visited == NULL) return 0;
 
-    int count = 0;
+    int count = 0;//用来操作out数组的
     dfs_visited(g,start,&count,out,visited);
 
     free(visited);
@@ -157,25 +157,25 @@ int graph_bfs(const Graph *g, int start, int *out)
 {
     if(g == NULL || out == NULL || start < 0 || start >= g->n){return 0;}
 
-    int *visited = calloc(g->n,sizeof(int));
+    int *visited = calloc(g->n,sizeof(int));//申请表头数组
     if(visited == NULL){return 0;}
     visited[start] = 1;
 
-    int *q = malloc(g->n*sizeof(int));
-    if(q == NULL){free(visited); return 0;}
+    int *q = malloc(g->n*sizeof(int));//申请队列
+    if(q == NULL){free(visited); return 0;}//记得要free（visited）
     int head = 0,tail = 0;
     int count = 0;
 
-    q[tail++] = start;//g->adj[start]->to;
-    while(head < tail){
-        int u = q[head++];//out[count++] = q[head++];
+    q[tail++] = start;//g->adj[start]->to;start入队
+    while(head < tail){//队不为空
+        int u = q[head++];//out[count++] = q[head++];拿出队头
         out[count++] = u;
-        for(Edge *e = g->adj[u]; e != NULL; e = e->next){
-            int v = e->to;
+        for(Edge *e = g->adj[u]; e != NULL; e = e->next){//准备将刚出队的邻节点入队
+            int v = e->to;//拿到邻接点
             if(!visited[v]){
-                visited[v] = 1;
+                visited[v] = 1;//先标记再入队
                 q[tail++] = v;
-            }
+            }//for循环结束后意味着一个链表走完了，然后根据队随机读取下一个链表，直到所有节点都遍历完，队列为空结束
         }
     }
     free(q);
