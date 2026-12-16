@@ -59,34 +59,143 @@ int    graph_bfs(const Graph *g, int start, int *out);
 void   graph_destroy(Graph *g);
 
 /* ==================== 你要写的 5 个函数 ==================== */
-
+// static int locate(Graph *g,int to)
+// {
+//     for(int i = 0; i < g->n; ++i){
+//         if(g->adj[i]->to == to){return i;}
+//     }
+//     return -1;
+// }
 Graph *graph_create(int n)
 {
-    (void)n;
-    return NULL;   /* 占位：写完删掉 */
+    if(n < 1){return NULL;}
+
+    Graph *g = malloc(sizeof(Graph));
+    if(g == NULL) {return NULL;}
+    g->n = n;
+
+    // for(int i = 0; i < n; ++i){      //错了，这里不需要scanf，每一个节点的值都是graph_add_edge一个一个加进去的
+    //     scanf("%d",&(g->adj[i]->to));//而且g->adj没有malloc也没有初始化，里面是垃圾值，读取直接错误
+    //     g->adj[i]->next = NULL;      
+    // }
+
+    g->adj = calloc(n,sizeof(Edge *));
+    if(g->adj == NULL){
+        free(g);
+        return NULL;
+    }
+    return g;
 }
 
 int graph_add_edge(Graph *g, int u, int v)
 {
-    (void)g; (void)u; (void)v;
-    return 0;      /* 占位：写完删掉 */
+    if(g == NULL) return 0;
+    if(u < 0 || u >= g->n) return 0;
+    if(v < 0 || v >= g->n) return 0;
+
+    // Edge *p1 = (Edge*)malloc(sizeof(Edge));
+    // if(p1 == NULL) return 0;
+    // p1->to = v;
+    // p1->next = g->adj[u]->next;
+    // g->adj[u]->next = p1;
+
+    // Edge *p2 = (Edge*)malloc(sizeof(Edge));//写成带哨兵的了
+    // if(p2 == NULL) {free(p1); return 0;}
+    // p2->to = u;
+    // p2->next = g->adj[v]->next;
+    // g->adj[v]->next = p2;
+
+    Edge *p1 = malloc(sizeof(Edge));
+    if(p1 == NULL){return 0;}
+    p1->to = v;
+
+    if (u == v) {                 /* 自环只存一个条目 */
+        p1->next = g->adj[u];
+        g->adj[u] = p1;
+        return 1;
+    }
+
+    Edge *p2 = malloc(sizeof(Edge));
+    if(p2 == NULL){free(p1); return 0;}
+    p2->to = u;
+
+    p1->next = g->adj[u];
+    g->adj[u] = p1;
+    p2->next = g->adj[v];
+    g->adj[v] = p2;
+    return 1;
 }
 
+static void dfs_visited(const Graph *g,int u,int *count,int *out,int *visited)
+{
+    visited[u] = 1;
+    out[(*count)] = u;
+    (*count)++;
+
+    for(Edge *e = g->adj[u]; e != NULL; e = e->next){
+        int v = e->to;
+        if(!visited[v]){
+            dfs_visited(g,v,count,out,visited);
+        }
+    }
+}
 int graph_dfs(const Graph *g, int start, int *out)
 {
-    (void)g; (void)start; (void)out;
-    return 0;      /* 占位：写完删掉 */
+    if(g == NULL || out == NULL || start < 0 || start >= g->n){return 0;}
+
+    int *visited = calloc(g->n,sizeof(int));
+    if (visited == NULL) return 0;
+
+    int count = 0;
+    dfs_visited(g,start,&count,out,visited);
+
+    free(visited);
+    return count;
 }
 
 int graph_bfs(const Graph *g, int start, int *out)
 {
-    (void)g; (void)start; (void)out;
-    return 0;      /* 占位：写完删掉 */
+    if(g == NULL || out == NULL || start < 0 || start >= g->n){return 0;}
+
+    int *visited = calloc(g->n,sizeof(int));
+    if(visited == NULL){return 0;}
+    visited[start] = 1;
+
+    int *q = malloc(g->n*sizeof(int));
+    if(q == NULL){free(visited); return 0;}
+    int head = 0,tail = 0;
+    int count = 0;
+
+    q[tail++] = start;//g->adj[start]->to;
+    while(head < tail){
+        int u = q[head++];//out[count++] = q[head++];
+        out[count++] = u;
+        for(Edge *e = g->adj[u]; e != NULL; e = e->next){
+            int v = e->to;
+            if(!visited[v]){
+                visited[v] = 1;
+                q[tail++] = v;
+            }
+        }
+    }
+    free(q);
+    free(visited);
+    return count;
 }
 
 void graph_destroy(Graph *g)
 {
-    (void)g;   /* 占位：写完删掉 */
+    if(g == NULL)return ;
+    for(int i = 0; i < g->n; ++i){
+        Edge *cur = g->adj[i];
+        while(cur){
+            Edge *next = cur->next;
+            free(cur);
+            cur = next;
+        }
+    }
+    free(g->adj);//这个是二级指针
+    free(g);
 }
 
 /* ==================== 测试（不要改） ==================== */
