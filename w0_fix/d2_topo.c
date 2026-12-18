@@ -162,27 +162,17 @@ int algraph_topo(const ALGraph *g, int *out)
 {
     if(g == NULL || out == NULL){return 0;}
 
+    int *indeg = calloc(g->vexnum,sizeof(int));
+    if(indeg == NULL){return 0;}
+    algraph_indegree(g,indeg);
+
     int *queue = calloc(g->vexnum,sizeof(int));
-    if(queue == NULL){return 0;}
+    if(queue == NULL){free(indeg); return 0;}
     int head = 0,tail = 0;
     int count = 0;
 
-    int *indeg = malloc(g->vexnum*sizeof(int));
-    if(indeg == NULL){free(queue); return 0;}
-    algraph_indegree(g,indeg);
-
-    // for(int i = 0; i < g->vexnum; ++i){
-    //     if(indeg[i] == 0){
-    //         queue[tail++] = i;
-    //     }
-    //     out[count++] = queue[head++];
-    //     for(ArcNode *e = g->vertices[i].firstarc; e != NULL; e = e->nextarc){
-    //         indeg[e->adjvex]--;
-    //     }
-    // }
-
-    for(int i = 0; i < g->vexnum; ++i){//先把空的全部入队
-        if(!indeg[i]){
+    for(int i = 0; i < g->vexnum; ++i){
+        if(indeg[i] == 0){
             queue[tail++] = i;
         }
     }
@@ -198,9 +188,20 @@ int algraph_topo(const ALGraph *g, int *out)
         }
     }
 
-    free(indeg);
     free(queue);
+    free(indeg);
     return count;
+    // for(int i = 0; i < g->vexnum; ++i){  这个循环想要完成的操作太多了，既要把初始为0的顶点入队，又想把入度为0的顶点
+    //     if(indeg[i] == 0){               出队
+    //         queue[tail++] = i;
+    //     }
+    //     out[count++] = queue[head++];
+    //     for(ArcNode *e = g->vertices[i].firstarc; e != NULL; e = e->nextarc){
+    //         indeg[e->adjvex]--;
+    //     }
+    // }
+
+    
 }
 
 /* ==================== 测试（不要改） ==================== */
